@@ -38,9 +38,10 @@ class XTrafficConFormer(PaperConFormer):
         time_of_day = self.tod_embedding(tod)
         node = F.dropout(self.node_embedding.expand(x.shape[0], -1, -1, -1),
                          self.adp_dropout, training=self.training)
+        # The disabled regulation table has zero width. Keep its empty state
+        # for checkpoint compatibility, but never enter CUDA embedding backward.
         return (
             self.input_proj(x[..., :self.input_dim]), event,
-            self.reg_embedding(x[..., 4].long()),
             F.dropout(weekday, self.dow_dropout, training=self.training),
             F.dropout(time_of_day, self.tod_dropout, training=self.training), node,
         )
