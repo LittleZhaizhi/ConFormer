@@ -15,13 +15,18 @@ def build_model(config, adjacency, device="cpu", *, isolate_event_init=True):
     """Construct one model from its branch config without starting training."""
     import torch
 
-    from model.ConFormer import ConFormer
+    from model.xtraffic_backbone import XTrafficConFormer
 
     model_args = dict(config["model_args"])
     model_args["event_vocab_size"] = EVENT_VOCAB_SIZE
     model_args["isolate_event_init"] = isolate_event_init
-    model_args["supports"] = [torch.as_tensor(adjacency, device=device)]
-    return ConFormer(**model_args).to(device)
+    model_args["support"] = torch.as_tensor(adjacency)
+    model = XTrafficConFormer(**model_args)
+    actual = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    expected = config.get("expected_backbone_parameters")
+    if expected is not None and actual != expected + EVENT_VOCAB_SIZE * model_args["acc_embedding_dim"]:
+        raise ValueError(f"Full-03 Alameda parameter budget mismatch: {actual}")
+    return model.to(device)
 
 
 def make_dataloaders(dataset, splits, batch_size, seed):

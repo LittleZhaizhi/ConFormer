@@ -1,15 +1,7 @@
-# Dataset files are mounted or downloaded in the runtime environment; do not commit them.
-data/
-kaggle/working/
-
-# Training outputs
-logs/
-saved_models/
-*.pt
-*.pth
-*.ckpt
-
-# Local Python/cache files
+.idea/
 __pycache__/
 *.py[cod]
-.ipynb_checkpoints/
+data/
+logs/
+saved_models/
+.venv/

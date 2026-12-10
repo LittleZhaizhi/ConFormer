@@ -1,45 +1,18 @@
-# 研究工作区说明
+# Alameda M1：阶段零 full-03 主干上的独立训练
 
-## 代码来源与基线
+本分支从 main `28dd170` 接入已经确认的 16 维、1 个完整块、双轴注意力、逐历史时刻图条件与 GLN。东京核心源文件保持原样；Alameda 适配在 `model/xtraffic_backbone.py`，不加载东京或旧 Alameda 的训练权重。
 
-- 上游仓库：<https://github.com/Dreamzz5/ConFormer>
-- 当前 fork 的 `main` 保存已验证的东京复现版本。
-- fork 时的上游基线提交：`743603fc350771d78cbf8a219146ef9c717775a4`。
-- XTraffic 的 M0 和 M1 从同一复现版本出发，分别放在 `research/m0` 和 `research/m1`。
+本分支只使用 M1 的事件编码。521 节点、12+12 步、5 分钟采样、原事件—节点映射、70/15/15 划分、训练尺度、固定图列归一化及全区域 MAE 选模沿用原阶段一。Alameda 没有独立管制序列，`reg_embedding_dim=0`；事件编号广播到 12 个历史时刻，不伪造事件发生时刻。
 
-## 目录用途
+事件表为 `7 × 16`，总参数为 `363,324`。这不是东京 528,278 参数的任务；节点数、历史长度和输入通道改变后参数量相应变化。
 
-本仓库保留作者原有结构，并新增本目录作为研究记录入口：
+## 顺序与入口
 
-- `model/`：作者模型、配置、训练与评价代码；实验修改在研究分支进行。
-- `lib/`：数据读取、指标和辅助工具。
-- `data/`：运行时挂载或准备数据的位置。数据集本体不提交到 GitHub。
-- `logs/`、`saved_models/`：训练日志与模型权重；通常只保存在 Kaggle 输出或其他存储中，不提交到代码仓库。
-- `research/`：记录复现协议、数据适配说明、实验配置和结果索引。尚未运行的实验不填写为已验证结论。
+1. 配置与真实数据验收：`reproduction/xtraffic/verify.py`。
+2. 服务器后台正式启动：`reproduction/xtraffic/launch_xtraffic_detached.py --job-dir <新启动目录> -- --data-dir <Alameda绝对路径> --device cuda:1 --expect-model m1 --seed 2024 --batch-size 16 --max-epochs 100 --patience 15 --output-dir <新训练目录>`。
+3. 只开一个监控：`reproduction/xtraffic/watch_xtraffic_detached.py --job-dirs <M0启动目录> <M1启动目录>`。10 秒读取一次，只有状态／轮次变化才打印，分别显示两项和最近两轮间隔。停止监控不终止训练。
+4. 训练自动加载本次验证最佳权重并测试，生成 `run_summary.json` 与 `test_predictions.npz`。配对与分组用 `model/compare_xtraffic_runs.py`，可用 `--output-json` 保存新结果文件。
 
-## 建议的版本使用方式
+启动器将当前分支源码复制到启动目录 `source/` 后脱离 SSH 会话运行。之后在原工作区切另一分支并覆盖部署 `/data/zhuxu/ConFormer-pycharm`，不会改变已启动任务的源码。重连只运行监控；不要重复启动相同目录。机器重启、进程被杀或程序报错仍会停止任务；当前 best.pt 只存模型，不承诺断点续训。
 
-1. 查看或复跑东京基线时使用 `main`。
-2. 核对 XTraffic 时切到相应的 M0 或 M1 分支。
-3. 每完成一项可解释的小改动就提交一次，并在实验记录中写明提交号、数据版本、配置和运行结果。
-4. 在含数据集的远程环境运行实验，代码改动保存在相应的研究分支。大数据文件、密钥、日志和权重不要推送到公开代码仓库。
-
-## Alameda 数据检查与正式训练
-
-在项目根目录运行，数据目录指向可信的 IGSTGNN Alameda 发布包。
-
-    python -m model.prepare_xtraffic --data-dir data/xtraffic/Alameda --output-dir logs/alameda-prepare
-
-默认读取当前分支的 XTraffic 配置，生成划分清单、训练尺度和数据核验报告。
-
-在项目根目录启动本分支的正式训练：
-
-    python model/train_xtraffic.py --data-dir data/xtraffic/Alameda --device cuda:0 --expect-model m1 --seed 2024
-
-每次训练用本分支的事件编码及事件表，独立保存日志、初始主干、最佳权重和测试预测。相同环境和种子下，事件表初始化与后续主干初始化使用隔离的 RNG 状态。复跑归档实验的随机起点时，两组可选用同一份训练前的初始主干文件，通过 --initial-backbone 指定；不要用最佳权重 best.pt。配对结果在两组训练后比较，核对报告中的主干指纹、训练设置及逐轮样本顺序。
-
-配对核验及可选的逐样本误差细分由同一工具完成：
-
-    python model/compare_xtraffic_runs.py --m0-summary logs/<m0-run>/run_summary.json --m1-summary logs/<m1-run>/run_summary.json
-
-当两份报告引用的 `test_predictions.npz` 可读取时，工具还会核对样本、真值、有效位置、事件节点掩码和类别，并汇总全区域、事件节点、其余节点、类别及预测时距的 MAE/RMSE 与覆盖数。报告里的预测文件路径不可用时，原有报告级配对核验仍可单独使用；也可显式传入 `--m0-predictions` 和 `--m1-predictions`。
+M0/M1 各自按种子初始化，不依赖对方运行目录；共同主干初始化与重叠轮次样本顺序由配对脚本检查。旧主干结果保留为历史，不能冒充此次 full-03 配对的结果。完整 PyCharm 字段和固定服务器路径在研究笔记中登记。

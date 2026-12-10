@@ -1,5 +1,8 @@
 
 TKY:
+  architecture: paper-rebuild
+  # Fail before training if the uploaded configuration constructs a different model.
+  expected_trainable_parameters: 528278
   num_nodes: 1843
   in_steps: 6
   out_steps: 6
@@ -18,24 +21,26 @@ TKY:
   cl_step_size: 2500
 
   model_args:
+    graph_order: 2
     num_nodes: 1843
     in_steps: 6
     out_steps: 6
     steps_per_day: 144
     input_dim: 1
     output_dim: 1
-    input_embedding_dim: 32
-    tod_embedding_dim: 32
-    dow_embedding_dim: 32
-    acc_embedding_dim: 32
-    reg_embedding_dim: 32
+    # Local candidate: one full block and six 16-wide embeddings (528,278 parameters).
+    # The paper does not specify the exact configuration behind its 684K total.
+    input_embedding_dim: 16
+    tod_embedding_dim: 16
+    dow_embedding_dim: 16
+    acc_embedding_dim: 16
+    reg_embedding_dim: 16
     # Node embeddings use the constructor's node_embedding_dim argument.
-    node_embedding_dim: 32
+    node_embedding_dim: 16
     num_heads: 2
-    num_layers: 3
+    num_layers: 1
+    feed_forward_dim: 256
     dropout: 0.1
     adp_dropout: 0.2
     dow_dropout: 0.1
     tod_dropout: 0
-    
-

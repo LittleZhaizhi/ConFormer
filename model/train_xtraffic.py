@@ -1,6 +1,8 @@
 """Train this branch on Alameda and archive its test predictions."""
 
 import argparse
+from datetime import datetime
+import traceback
 import hashlib
 from math import sqrt
 from pathlib import Path
@@ -153,26 +155,37 @@ def train_to_best(model, loaders, scale, device, args, run_dir, log):
     checkpoint = run_dir / "best.pt"
     epochs = []
     best = None
+    previous_completion = None
     for epoch in range(1, args.max_epochs + 1):
         training, order_digest = train_epoch(model, loaders["train"], optimizer, scale, device)
         validation = evaluate(model, loaders["val"], scale, device)
+        completed_at = datetime.now().timestamp()
         record = {
             "epoch": epoch,
+            "completed_at": completed_at,
+            "epoch_interval_seconds": None if previous_completion is None else completed_at - previous_completion,
             "train_order_sha256": order_digest,
             "training": training,
             "validation": validation,
         }
         epochs.append(record)
-        print_log(f"Epoch {epoch:3d} | train MAE {training['mae']:.6f} | "
+        print_log(f"{datetime.now().isoformat(timespec='seconds')} Epoch {epoch:3d} | train MAE {training['mae']:.6f} | "
                   f"val MAE {validation['mae']:.6f} | val RMSE {validation['rmse']:.6f} | "
                   f"order {order_digest}", log=log)
         if best is None or validation["mae"] < best["validation"]["mae"]:
             best = record
             torch.save(model.state_dict(), checkpoint)
+        save_json(run_dir / "progress.json", {"status": "training", "model": config_model(model),
+                  "device": str(device), "max_epochs": args.max_epochs, "best_epoch": best["epoch"], **record})
+        previous_completion = completed_at
         if epoch - best["epoch"] >= args.patience:
             print_log(f"Early stopping at epoch {epoch}; best epoch {best['epoch']}.", log=log)
             break
     return checkpoint, best, epochs
+
+
+def config_model(model):
+    return MODEL_VARIANT
 
 
 def run(config, args, device, run_dir, log):
@@ -193,6 +206,10 @@ def run(config, args, device, run_dir, log):
         "type_mapping_sha256": file_digest(args.data_dir / "type_mapping.json"),
         "graph_sha256": graph["sha256"],
         "training_scale": scale,
+        "architecture": config["architecture"],
+        "backbone_commit": config["backbone_commit"],
+        "backbone_sources_sha256": {name: file_digest(ROOT / name) for name in
+            ("model/ConFormer.py", "model/tky_dual_axis.py", "model/tky_paper.py", "model/xtraffic_backbone.py", "model/prepare_xtraffic.py")},
         "model_source_sha256": file_digest(ROOT / "model" / "ConFormer.py"),
         "loader_source_sha256": file_digest(ROOT / "lib" / "xtraffic_data.py"),
         "training_source_sha256": file_digest(Path(__file__)),
@@ -207,6 +224,7 @@ def run(config, args, device, run_dir, log):
         config, adjacency, device,
         isolate_event_init=args.initial_backbone is None,
     )
+    print_log(f"Architecture: {config['architecture']} | trainable parameters: {sum(p.numel() for p in model.parameters() if p.requires_grad):,}", log=log)
     initial_hash, initial_path = archive_initial_backbone(model, args.initial_backbone, run_dir)
     print_log(f"Initial backbone SHA-256: {initial_hash} ({initial_path})", log=log)
     print_log(f"Event table: {list(model.acc_embedding.weight.shape)}", log=log)
@@ -220,6 +238,8 @@ def run(config, args, device, run_dir, log):
     )
     training_seconds = perf_counter() - start
 
+    progress = __import__("json").loads((run_dir / "progress.json").read_text(encoding="utf-8"))
+    save_json(run_dir / "progress.json", {**progress, "status": "evaluating"})
     model.load_state_dict(torch.load(checkpoint, map_location="cpu", weights_only=True), strict=True)
     archive = run_dir / "test_predictions.npz"
     test = evaluate(model, loaders["test"], scale, device, archive_path=archive,
@@ -246,6 +266,7 @@ def run(config, args, device, run_dir, log):
         "checkpoint": str(checkpoint),
         "test_predictions": str(archive),
     })
+    save_json(run_dir / "progress.json", {**progress, "status": "completed", "test": test})
     print_log(f"PASS: {config['model'].upper()} seed {args.seed}. Report: {summary}", log=log)
 
 
@@ -260,6 +281,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, required=True)
     parser.add_argument("--device", default="cuda:0")
+    parser.add_argument("--output-dir", type=Path, help="New absolute directory; existing runs are never overwritten")
     parser.add_argument("--expect-model", choices=(MODEL_VARIANT,), required=True)
     parser.add_argument("--seed", type=int, default=2024)
     parser.add_argument("--batch-size", type=positive_int, default=16)
@@ -288,10 +310,20 @@ def main():
         parser.error("CUDA is not available in this Python environment")
     logs = ROOT / "logs"
     logs.mkdir(exist_ok=True)
-    run_dir = Path(mkdtemp(prefix=f"alameda-formal-{config['model']}-{args.seed}-", dir=logs))
+    if args.output_dir is None:
+        run_dir = Path(mkdtemp(prefix=f"alameda-full03-{config['model']}-{args.seed}-", dir=logs))
+    else:
+        run_dir = args.output_dir.resolve()
+        run_dir.mkdir(parents=True, exist_ok=False)
     with (run_dir / "run.log").open("w", encoding="utf-8") as log:
         print_log(f"{config['model'].upper()} seed {args.seed} on {device}. Run: {run_dir}", log=log)
-        run(config, args, device, run_dir, log)
+        save_json(run_dir / "progress.json", {"status": "initializing", "model": config["model"], "device": str(device)})
+        try:
+            run(config, args, device, run_dir, log)
+        except BaseException as error:
+            save_json(run_dir / "progress.json", {"status": "failed", "model": config["model"], "device": str(device), "error": str(error)})
+            traceback.print_exc(file=log)
+            raise
 
 
 if __name__ == "__main__":
