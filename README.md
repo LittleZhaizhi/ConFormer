@@ -1,6 +1,6 @@
 # ConFormer 事故感知交通预测复现与研究
 
-## 当前稳定主干：阶段零 full-03
+## 阶段零：full-03 九项消融
 
 本仓库维护从论文与作者公开代码重建的东京 ConFormer。当前采用 `full-03`：六类嵌入各 16 维，1 个同时包含空间、时间注意力与前馈的完整块，528,278 个可训练参数。图条件保留六个历史时刻，并接入 K/V 与条件调节。
 
@@ -28,7 +28,7 @@
 从仓库根目录执行；结果目录必须是新目录。默认配置为 `model/ConFormer.yaml`，已固定为 full-03，沿用种子 2024、批量 16、Adam、学习率日程及选模协议。
 
 ```bash
-python model/train.py --device cuda:0 --data-dir data/TKY --output-dir logs/tky-full-01
+python model/train.py --variant no-accident --device cuda:0 --data-dir data/TKY --output-dir logs/tky-no-accident-01
 ```
 
 训练按验证损失选 `best.pt`，写入 `run.log`、`protocol.json`、`train_report.json`。最大 300 轮、连续 30 轮无严格新低时早停；不改变原有早停规则。
@@ -36,7 +36,7 @@ python model/train.py --device cuda:0 --data-dir data/TKY --output-dir logs/tky-
 ## 正式评估
 
 ```bash
-python reproduction/tokyo/evaluate.py --device cuda:0 --data-dir data/TKY --checkpoint logs/tky-full-01/best.pt --output-dir logs/tky-full-01-test
+python reproduction/tokyo/evaluate.py --variant no-accident --device cuda:0 --data-dir data/TKY --checkpoint logs/tky-no-accident-01/best.pt --output-dir logs/tky-no-accident-01-test
 ```
 
 输出 `test_report.json`、`test_predictions.npz`、`protocol.json`。MAE／RMSE／MAPE 在原速度尺度、非零真值位置计算；无事件／事故／管制按原始历史标记分组，事故与管制可重叠。10／30／60 分钟分别对应第 1／3／6 个预测步。

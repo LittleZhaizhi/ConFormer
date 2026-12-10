@@ -1,4 +1,4 @@
-"""Evaluate a saved full Tokyo ConFormer checkpoint."""
+"""Evaluate a saved Tokyo ConFormer variant checkpoint."""
 
 import argparse
 import json
@@ -13,6 +13,7 @@ if __package__ in (None, ""):
 
 from lib.utils import print_log, seed_everything
 from model.checkpoint import read_weights
+from model.tky_variants import add_variant_argument
 from model.tokyo import (
     CONFIG, DATA_DIR, SEED, build_model, check_training_reference, device_for, file_digest,
     load_config, load_tokyo,
@@ -204,6 +205,7 @@ def compare_reference(out, reference, report):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    add_variant_argument(parser)
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True, help="New evaluation directory")
     comparison = parser.add_mutually_exclusive_group()
@@ -229,8 +231,8 @@ def main():
     seed_everything(SEED)
     with (out / "run.log").open("w", encoding="utf-8") as log:
         (_, _, test, scaler), split, data_files = load_tokyo(args.data_dir, config, log)
-        model = build_model(args.data_dir, config, device)
-        model.load_state_dict(read_weights(checkpoint))
+        model = build_model(args.data_dir, config, device, variant=args.variant)
+        model.load_state_dict(read_weights(checkpoint, args.variant))
         protocol = record_protocol(
             out, "test", config, scaler, model, device, data_files, Path(__file__), args.config
         )

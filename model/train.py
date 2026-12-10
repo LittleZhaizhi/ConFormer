@@ -1,4 +1,4 @@
-"""Train the full Tokyo ConFormer and save its best validation checkpoint."""
+"""Train a Tokyo ConFormer variant and save its best validation checkpoint."""
 
 import argparse
 import datetime
@@ -13,6 +13,7 @@ if __package__ in (None, ""):
 
 from lib.utils import MaskedMAELoss, print_log, seed_everything
 from model.checkpoint import save_weights
+from model.tky_variants import add_variant_argument
 from model.tokyo import (
     CONFIG, DATA_DIR, SEED, build_model, check_training_reference, device_for, load_config,
     load_tokyo, make_optimizer,
@@ -72,6 +73,7 @@ def train(model, train_loader, val_loader, scaler, config, device, checkpoint, l
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    add_variant_argument(parser)
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--config", type=Path, default=CONFIG)
     parser.add_argument("--reference-protocol", type=Path)
@@ -91,7 +93,7 @@ def main():
     with (out / "run.log").open("w", encoding="utf-8") as log:
         print_log(f"Run: {out} | {architecture} | {device} | seed {SEED}", log=log)
         (train_loader, val_loader, _, scaler), _, data_files = load_tokyo(args.data_dir, config, log)
-        model = build_model(args.data_dir, config, device)
+        model = build_model(args.data_dir, config, device, variant=args.variant)
         protocol = record_protocol(
             out, "train", config, scaler, model, device, data_files, Path(__file__), args.config
         )
@@ -99,7 +101,7 @@ def main():
             check_training_reference(protocol, args.reference_protocol)
             print_log("PASS reference data fingerprints, scaler, and training settings", log=log)
         report = train(model, train_loader, val_loader, scaler, config, device, out / "best.pt", log)
-        report["variant"] = "full"
+        report["variant"] = args.variant
         write_json(out / "train_report.json", report)
 
 

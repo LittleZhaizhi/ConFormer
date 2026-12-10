@@ -10,11 +10,24 @@
 
 ## 变体与入口
 
-本分支只保留完整模型，无 `--variant` 开关。需要九项消融时切换到 `research/reproduction/ablation`，训练与评估的脚本路径一致。
+在训练和评估中使用同一个 `--variant`，以下名称与正式结果一一对应：
+
+| 变体 | 改动边界 |
+|---|---|
+| `full` | 本轮完整模型参照，默认选项 |
+| `no-accident` / `no-regulation` | 屏蔽对应输入通道；评价仍用原始标记 |
+| `layernorm` | 两处 GLN 缩放／偏置换为带仿射的普通 LN，保留 α 与注意力条件输入 |
+| `mlp` | 双轴注意力换成两个保留条件输入的逐位置 MLP，沿用原融合层与已验收容量设置 |
+| `no-alpha` | 两子层门控固定为 1 |
+| `no-beta` | 两子层条件偏置固定为 0 |
+| `no-gamma` | 两子层条件缩放使用恒等变换 |
+| `no-time` / `no-space` | 对应分支输出为零，保留另一轴、拼接及融合规则 |
+
+每项使用独立新训练目录。评估时指定与权重相同的变体，并用同主干完整模型的评估目录计算差值：
 
 ```bash
-python model/train.py --device cuda:0 --data-dir data/TKY --output-dir logs/tky-full-01
-python reproduction/tokyo/evaluate.py --device cuda:0 --data-dir data/TKY --checkpoint logs/tky-full-01/best.pt --output-dir logs/tky-full-01-test
+python model/train.py --variant no-alpha --device cuda:0 --data-dir data/TKY --output-dir logs/tky-no-alpha-01
+python reproduction/tokyo/evaluate.py --variant no-alpha --device cuda:0 --data-dir data/TKY --checkpoint logs/tky-no-alpha-01/best.pt --baseline-dir logs/tky-full-01-test --output-dir logs/tky-no-alpha-01-test
 ```
 
 ## 场景 MAE 汇总

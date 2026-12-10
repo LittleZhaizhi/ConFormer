@@ -49,7 +49,7 @@ def load_tokyo(data_dir, config, log):
     return loaders, split, data_files
 
 
-def build_model(data_dir, config, device):
+def build_model(data_dir, config, device, *, variant="full"):
     model_args = config["model_args"]
     nodes = model_args["num_nodes"]
     adjacency = np.load(data_dir / "adj.npy", allow_pickle=False)
@@ -75,8 +75,9 @@ def build_model(data_dir, config, device):
         raise ValueError("This archive supports only the accepted stage-zero backbone")
     from model.tky_paper import PaperConFormer
 
-    model = PaperConFormer(**model_args, support=support)
-    expected_parameters = config.get("expected_trainable_parameters")
+    model = PaperConFormer(**model_args, support=support, variant=variant)
+    from model.tky_variants import expected_variant_parameters
+    expected_parameters = expected_variant_parameters(config, variant)
     if expected_parameters is not None:
         actual_parameters = sum(p.numel() for p in model.parameters() if p.requires_grad)
         if actual_parameters != expected_parameters:
@@ -115,7 +116,7 @@ def record_protocol(out, mode, config, scaler, model, device, data_files, entry,
         ROOT / "lib/data_prepare.py", ROOT / "lib/utils.py", entry.resolve(),
     ]
     if architecture == "paper-rebuild":
-        sources.extend([ROOT / "model/tky_paper.py", ROOT / "model/checkpoint.py"])
+        sources.extend([ROOT / "model/tky_paper.py", ROOT / "model/checkpoint.py", ROOT / "model/tky_variants.py"])
 
     protocol = {
         "architecture": architecture,

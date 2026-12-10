@@ -15,9 +15,10 @@ class PaperConFormer(nn.Module):
         input_dim, output_dim, input_embedding_dim, acc_embedding_dim,
         reg_embedding_dim, dow_embedding_dim, tod_embedding_dim, node_embedding_dim,
         num_heads, num_layers, dropout, adp_dropout, dow_dropout, tod_dropout,
-        feed_forward_dim=256,
+        feed_forward_dim=256, variant="full",
     ):
         super().__init__()
+        self.variant = variant
         self.in_steps = in_steps
         self.out_steps = out_steps
         self.input_dim = input_dim
@@ -43,13 +44,16 @@ class PaperConFormer(nn.Module):
         )
         self.fusion = nn.Sequential(nn.Linear(width, width), nn.ReLU(), nn.Linear(width, width))
         self.layers = nn.ModuleList(
-            SelfAttentionLayer(width, width * (graph_order + 1), feed_forward_dim, num_heads, dropout)
+            SelfAttentionLayer(width, width * (graph_order + 1), feed_forward_dim, num_heads, dropout, variant=variant)
             for _ in range(num_layers)
         )
         self.output_proj = nn.Linear(in_steps * width, out_steps * output_dim)
 
     def embed_history(self, x):
         """Embed Eq. (1) inputs in paper order at each history position."""
+        if self.variant in ("no-accident", "no-regulation"):
+            x = x.clone()
+            x[..., 3 if self.variant == "no-accident" else 4] = 0
         accident = self.acc_embedding(x[..., 3].ne(0).long())
         regulation = self.reg_embedding(x[..., 4].ne(0).long())
         weekday = self.dow_embedding(x[..., 2].long())
