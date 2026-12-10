@@ -9,7 +9,7 @@ import numpy as np
 import torch
 
 if __package__ in (None, ""):
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from lib.utils import print_log, seed_everything
 from model.checkpoint import read_weights
