@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -16,15 +17,22 @@ def main():
     parser.add_argument("--expect-model", choices=("m0", "m1"), required=True)
     parser.add_argument("--seed", type=int, default=2024)
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--debug-cuda", action="store_true", help="Synchronize CUDA calls to locate the first failing operation")
     args = parser.parse_args()
     output = args.output_dir.resolve()
-    subprocess.run([
+    child_env = os.environ.copy()
+    if args.debug_cuda:
+        child_env["CUDA_LAUNCH_BLOCKING"] = "1"
+        child_env["TORCH_SHOW_CPP_STACKTRACES"] = "1"
+    result = subprocess.run([
         sys.executable, "-u", str(ROOT / "model/train_xtraffic.py"),
         "--data-dir", str(args.data_dir.resolve()), "--device", args.device,
         "--expect-model", args.expect_model, "--seed", str(args.seed),
         "--batch-size", "16", "--max-epochs", "1", "--patience", "15",
         "--output-dir", str(output),
-    ], check=True, cwd=ROOT)
+    ], cwd=ROOT, env=child_env)
+    if result.returncode:
+        raise SystemExit(result.returncode)
     import numpy as np
     import torch
     summary = json.loads((output / "run_summary.json").read_text(encoding="utf-8"))
