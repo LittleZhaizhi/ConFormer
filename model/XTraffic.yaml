@@ -1,5 +1,8 @@
 # Alameda configuration shared by the two research branches.
 region: Alameda
+architecture: stage0-full03-alameda
+backbone_commit: 28dd1700be0925da0297cf102fd3981c36d733f6
+expected_backbone_parameters: 363212
 model: m0
 
 # Null uses the IGSTGNN release's scale flag for the target as well.
@@ -12,20 +15,22 @@ road_graph:
   normalize_incoming: true
 
 model_args:
+  graph_order: 2
+  feed_forward_dim: 256
   num_nodes: 521
   in_steps: 12
   out_steps: 12
   steps_per_day: 288
   input_dim: 1
   output_dim: 1
-  input_embedding_dim: 32
-  tod_embedding_dim: 32
-  dow_embedding_dim: 32
-  node_embedding_dim: 32
-  acc_embedding_dim: 32
+  input_embedding_dim: 16
+  tod_embedding_dim: 16
+  dow_embedding_dim: 16
+  node_embedding_dim: 16
+  acc_embedding_dim: 16
   reg_embedding_dim: 0
   num_heads: 2
-  num_layers: 3
+  num_layers: 1
   dropout: 0.1
   adp_dropout: 0.2
   dow_dropout: 0.1

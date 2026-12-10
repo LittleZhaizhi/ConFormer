@@ -1,0 +1,6 @@
+torch==2.5.1
+numpy>=1.24
+pandas>=1.5
+tables>=3.8
+PyYAML>=6
+timm>=1.0,<2

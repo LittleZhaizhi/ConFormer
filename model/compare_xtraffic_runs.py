@@ -216,6 +216,7 @@ def main():
     parser.add_argument("--m1-summary", type=Path, required=True)
     parser.add_argument("--m0-predictions", type=Path)
     parser.add_argument("--m1-predictions", type=Path)
+    parser.add_argument("--output-json", type=Path, help="New JSON result file")
     args = parser.parse_args()
 
     m0, m1 = read_summary(args.m0_summary), read_summary(args.m1_summary)
@@ -226,6 +227,10 @@ def main():
             load_predictions(paths[0]), load_predictions(paths[1])
         )
         result["prediction_archives"] = [str(path) for path in paths]
+    if args.output_json:
+        args.output_json.parent.mkdir(parents=True, exist_ok=True)
+        with args.output_json.open("x", encoding="utf-8") as handle:
+            json.dump(result, handle, indent=2, ensure_ascii=False)
     print(json.dumps(result, indent=2, ensure_ascii=False))
 
 
