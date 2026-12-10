@@ -12,8 +12,10 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from lib.utils import print_log, seed_everything
+from model.checkpoint import read_weights
 from model.tokyo import (
-    DATA_DIR, SEED, build_model, device_for, file_digest, load_config, load_tokyo,
+    CONFIG, DATA_DIR, SEED, build_model, check_training_reference, device_for, file_digest,
+    load_config, load_tokyo,
     record_protocol, write_json,
 )
 
@@ -110,6 +112,7 @@ def evaluate(model, loader, scaler, device, split, out, checkpoint, log):
         regulation_mask=regulation,
     )
     report = {
+        "variant": getattr(model, "variant", "full"),
         "checkpoint": str(checkpoint),
         "checkpoint_sha256": file_digest(checkpoint),
         "scores": scores,
@@ -127,6 +130,42 @@ def evaluate(model, loader, scaler, device, split, out, checkpoint, log):
     return report
 
 
+def check_evaluation_positions(current, reference):
+    for key in ("window_index", "targets", "valid_mask", "accident_mask", "regulation_mask"):
+        if not np.array_equal(current[key], reference[key]):
+            raise ValueError(f"Reference evaluation positions differ: {key}")
+
+
+def compare_baseline(out, baseline, report):
+    """Compare different checkpoints after matching the exact evaluation positions."""
+    baseline_report = json.loads((baseline / "test_report.json").read_text(encoding="utf-8"))
+    with (
+        np.load(baseline / "test_predictions.npz", allow_pickle=False) as old,
+        np.load(out / "test_predictions.npz", allow_pickle=False) as new,
+    ):
+        check_evaluation_positions(new, old)
+
+    result = {
+        "baseline_dir": str(baseline),
+        "baseline_checkpoint_sha256": baseline_report["checkpoint_sha256"],
+        "checkpoint_sha256": report["checkpoint_sha256"],
+        "evaluation_positions_match": True,
+    }
+    for field in ("scores", "per_horizon_minutes"):
+        result[field] = {}
+        for name, current in report[field].items():
+            previous = baseline_report[field][name]
+            for key in ("valid_positions", "window_node_pairs"):
+                if current.get(key) != previous.get(key):
+                    raise ValueError(f"Reference evaluation counts differ: {field}.{name}.{key}")
+            delta = {
+                output_key: current[key] - previous[key] if current[key] is not None else None
+                for key, output_key in (("mae", "mae"), ("rmse", "rmse"), ("mape_pct", "mape_pp"))
+            }
+            result[field][name] = {"baseline": previous, "rebuild": current, "delta": delta}
+    return result
+
+
 def compare_reference(out, reference, report):
     """Compare the exact evaluation positions and the stored checkpoint predictions."""
     reference_report = json.loads((reference / "test_report.json").read_text(encoding="utf-8"))
@@ -137,9 +176,7 @@ def compare_reference(out, reference, report):
         np.load(reference / "test_predictions.npz", allow_pickle=False) as old,
         np.load(out / "test_predictions.npz", allow_pickle=False) as new,
     ):
-        for key in ("window_index", "targets", "valid_mask", "accident_mask", "regulation_mask"):
-            if not np.array_equal(new[key], old[key]):
-                raise ValueError(f"Reference evaluation positions differ: {key}")
+        check_evaluation_positions(new, old)
         expected, actual = old["predictions"], new["predictions"]
         if expected.shape != actual.shape:
             raise ValueError("Reference prediction shape differs")
@@ -169,32 +206,46 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True, help="New evaluation directory")
-    parser.add_argument("--reference-dir", type=Path, help="Optional completed evaluation to compare")
+    comparison = parser.add_mutually_exclusive_group()
+    comparison.add_argument("--reference-dir", type=Path, help="Replay the same checkpoint")
+    comparison.add_argument("--baseline-dir", type=Path, help="Compare a different checkpoint")
+    parser.add_argument("--config", type=Path, default=CONFIG)
+    parser.add_argument("--reference-protocol", type=Path)
     parser.add_argument("--data-dir", type=Path, default=DATA_DIR)
     parser.add_argument("--device", default="cuda:0")
     args = parser.parse_args()
 
     device = device_for(args.device)
     checkpoint = args.checkpoint.resolve(strict=True)
-    reference = args.reference_dir.resolve(strict=True) if args.reference_dir else None
+    comparison_dir = args.reference_dir or args.baseline_dir
+    reference = comparison_dir.resolve(strict=True) if comparison_dir else None
     if reference:
         for name in ("test_report.json", "test_predictions.npz"):
             if not (reference / name).is_file():
                 parser.error(f"Missing reference artifact: {reference / name}")
     out = args.output_dir.resolve()
     out.mkdir(parents=True, exist_ok=False)
-    config = load_config()
+    config = load_config(args.config)
     seed_everything(SEED)
     with (out / "run.log").open("w", encoding="utf-8") as log:
         (_, _, test, scaler), split, data_files = load_tokyo(args.data_dir, config, log)
         model = build_model(args.data_dir, config, device)
-        model.load_state_dict(torch.load(checkpoint, map_location=device, weights_only=True))
-        record_protocol(out, "test", config, scaler, model, device, data_files, Path(__file__))
+        model.load_state_dict(read_weights(checkpoint))
+        protocol = record_protocol(
+            out, "test", config, scaler, model, device, data_files, Path(__file__), args.config
+        )
+        if args.reference_protocol:
+            check_training_reference(protocol, args.reference_protocol)
+            print_log("PASS reference data fingerprints, scaler, and training settings", log=log)
         report = evaluate(model, test, scaler, device, split, out, checkpoint, log)
-        if reference:
+        if args.reference_dir:
             comparison = compare_reference(out, reference, report)
             write_json(out / "reference_check.json", comparison)
             print_log("PASS reference checkpoint, predictions, and metrics", comparison, log=log)
+        if args.baseline_dir:
+            comparison = compare_baseline(out, reference, report)
+            write_json(out / "baseline_comparison.json", comparison)
+            print_log("PASS common Tokyo evaluation positions", log=log)
 
 
 if __name__ == "__main__":

@@ -5,3 +5,9 @@ data/
 logs/
 runs/
 saved_models/
+
+.venv/
+*.pt
+*.pth
+*.npz
+*.npy

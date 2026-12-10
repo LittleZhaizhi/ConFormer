@@ -1,0 +1,794 @@
+{
+  "schema_version": 1,
+  "stage": 0,
+  "accepted_on": "2026-12-09",
+  "code_archived_on": "2026-12-10",
+  "accepted_backbone": "full-03",
+  "trainable_parameters": 528278,
+  "training_config": {
+    "architecture": "paper-rebuild",
+    "expected_trainable_parameters": 528278,
+    "num_nodes": 1843,
+    "in_steps": 6,
+    "out_steps": 6,
+    "train_size": 0.6,
+    "val_size": 0.2,
+    "lr": 0.001,
+    "weight_decay": 0.001,
+    "milestones": [
+      25,
+      45,
+      65
+    ],
+    "lr_decay_rate": 0.1,
+    "batch_size": 16,
+    "max_epochs": 300,
+    "early_stop": 30,
+    "use_cl": false,
+    "cl_step_size": 2500,
+    "model_args": {
+      "graph_order": 2,
+      "num_nodes": 1843,
+      "in_steps": 6,
+      "out_steps": 6,
+      "steps_per_day": 144,
+      "input_dim": 1,
+      "output_dim": 1,
+      "input_embedding_dim": 16,
+      "tod_embedding_dim": 16,
+      "dow_embedding_dim": 16,
+      "acc_embedding_dim": 16,
+      "reg_embedding_dim": 16,
+      "node_embedding_dim": 16,
+      "num_heads": 2,
+      "num_layers": 1,
+      "feed_forward_dim": 256,
+      "dropout": 0.1,
+      "adp_dropout": 0.2,
+      "dow_dropout": 0.1,
+      "tod_dropout": 0
+    }
+  },
+  "seed": 2024,
+  "reference_training_sources_sha256": {
+    "reproduction/tokyo/paper_rebuild.yaml": "09a91b8fa203ec69c3ad9c6b00debacdafb3df1eceb57bfb9310783cef055918",
+    "model/ConFormer.py": "8de2f9a72c2b5e2f24d7cf50e2a7ed6340b1f9d8e5ce273d1fa6654bb9e6ff6a",
+    "model/tky_dual_axis.py": "474667fd3e18af13ca30872800fcfaec4069172b50d8563e78c4e3fdb9d405b0",
+    "model/tokyo.py": "c298a073ee9f030a7e05e3d9b6f6e949fb8d1bf5680d977746b31b1bf27b9f74",
+    "model/tokyo_link_idx.csv": "ee9b21fa7b9cbc621395374070f65c3b5184547b55e8f4c786cec9b946ad2534",
+    "lib/data_prepare.py": "c96c6ddef00bb6effc7c1199d72c4b0bfc02144e7269ebd9573a20e2d9d65192",
+    "lib/utils.py": "38dc74a598c28b4d3342ee4adc01f8717417ef9dae0d16b8f38520b05c69b919",
+    "model/train.py": "5b7b2e0f60c49514d4954e601ad185cb08cd2a556f5893f2046cc710a819f765",
+    "model/tky_paper.py": "31e4479e0db7c81b61fdbe71a141282bf58b4fd3be375ab6985a0ae80f017603"
+  },
+  "reference_data_sha256": {
+    "/data/zhuxu/ConFormer-pycharm/data/TKY/data.npz": "9aaf4db9fe7c2df8bd86ded1ce12f4b3648f54ccb28c003d30a59c6685770b6d",
+    "/data/zhuxu/ConFormer-pycharm/data/TKY/external.npz": "9ad62a1bface7e1a0ec99d31638fe46a1b29251d3f520c30a99f6a3d3a46da10",
+    "/data/zhuxu/ConFormer-pycharm/data/TKY/adj.npy": "0b4a7af6397040e5654e252634b4d11166c35cf4c3192b4366d704a39b4ffc59",
+    "/data/zhuxu/ConFormer-pycharm/data/TKY/index.npz": "5ffab88ddc7c5bfe7e1c8e0024cea43295e7a76e8aed4b28650a5e48acdf2a39"
+  },
+  "full_model": {
+    "training": {
+      "completed_epochs": 300,
+      "best": {
+        "epoch": 284,
+        "train_loss": 6.159798932657009,
+        "validation_loss": 6.3482063460524065
+      },
+      "checkpoint": "/data/zhuxu/ConFormer-temp/logs/tky-paper-rebuild-full-03/best.pt"
+    },
+    "evaluation": {
+      "checkpoint": "/data/zhuxu/ConFormer-temp/logs/tky-paper-rebuild-full-03/best.pt",
+      "checkpoint_sha256": "c31147d4fcf016f834c72e10063fa4ffd68ce6aef6622b1b78bf1316f545714e",
+      "scores": {
+        "all": {
+          "valid_positions": 49575427,
+          "mae": 6.414643890117675,
+          "rmse": 10.200345994882984,
+          "mape_pct": 29.258104981382736,
+          "window_node_pairs": 8280599
+        },
+        "no_event": {
+          "valid_positions": 48530962,
+          "mae": 6.366720446679007,
+          "rmse": 10.123586332624567,
+          "mape_pct": 29.02358148501233,
+          "window_node_pairs": 8094560
+        },
+        "accident": {
+          "valid_positions": 1044465,
+          "mae": 8.64140190731425,
+          "rmse": 13.286647663381277,
+          "mape_pct": 40.155215837622656,
+          "window_node_pairs": 186039
+        },
+        "regulation": {
+          "valid_positions": 41795,
+          "mae": 9.123013153522832,
+          "rmse": 13.814581255859805,
+          "mape_pct": 36.25139063022701,
+          "window_node_pairs": 7174
+        }
+      },
+      "accident_regulation_overlap": 7174,
+      "per_horizon_minutes": {
+        "10": {
+          "valid_positions": 8262564,
+          "mae": 5.816094590023116,
+          "rmse": 9.07962607896627,
+          "mape_pct": 24.830765489275493
+        },
+        "20": {
+          "valid_positions": 8262570,
+          "mae": 6.207456281914174,
+          "rmse": 9.785727051678588,
+          "mape_pct": 27.56313631174614
+        },
+        "30": {
+          "valid_positions": 8262573,
+          "mae": 6.426565835046154,
+          "rmse": 10.200480764389672,
+          "mape_pct": 29.40140709437184
+        },
+        "40": {
+          "valid_positions": 8262572,
+          "mae": 6.575021497090665,
+          "rmse": 10.479975409875319,
+          "mape_pct": 30.511628626215444
+        },
+        "50": {
+          "valid_positions": 8262574,
+          "mae": 6.684290973411771,
+          "rmse": 10.689608579202131,
+          "mape_pct": 31.342942697529864
+        },
+        "60": {
+          "valid_positions": 8262574,
+          "mae": 6.778433378771433,
+          "rmse": 10.859780572037366,
+          "mape_pct": 31.898743811065916
+        }
+      },
+      "paper_table_2": {
+        "primary_within_tolerance": true,
+        "mape_within_tolerance": false,
+        "by_minutes": {
+          "10": {
+            "paper": {
+              "mae": 5.77,
+              "rmse": 9.08,
+              "mape_pct": 19.69
+            },
+            "model": {
+              "valid_positions": 8262564,
+              "mae": 5.816094590023116,
+              "rmse": 9.07962607896627,
+              "mape_pct": 24.830765489275493
+            },
+            "deviation": {
+              "mae": 0.7988663782169266,
+              "rmse": -0.004118073058709198,
+              "mape_pp": 5.140765489275491
+            },
+            "mae_within_5pct": true,
+            "rmse_within_5pct": true,
+            "mape_within_5pp": false
+          },
+          "30": {
+            "paper": {
+              "mae": 6.4,
+              "rmse": 10.23,
+              "mape_pct": 23.16
+            },
+            "model": {
+              "valid_positions": 8262573,
+              "mae": 6.426565835046154,
+              "rmse": 10.200480764389672,
+              "mape_pct": 29.40140709437184
+            },
+            "deviation": {
+              "mae": 0.415091172596152,
+              "rmse": -0.28855557781357,
+              "mape_pp": 6.241407094371841
+            },
+            "mae_within_5pct": true,
+            "rmse_within_5pct": true,
+            "mape_within_5pp": false
+          },
+          "60": {
+            "paper": {
+              "mae": 6.73,
+              "rmse": 10.87,
+              "mape_pct": 25.28
+            },
+            "model": {
+              "valid_positions": 8262574,
+              "mae": 6.778433378771433,
+              "rmse": 10.859780572037366,
+              "mape_pct": 31.898743811065916
+            },
+            "deviation": {
+              "mae": 0.7196638747612506,
+              "rmse": -0.09401497665716221,
+              "mape_pp": 6.618743811065915
+            },
+            "mae_within_5pct": true,
+            "rmse_within_5pct": true,
+            "mape_within_5pp": false
+          }
+        }
+      }
+    }
+  },
+  "ablations": [
+    {
+      "variant": "no-accident",
+      "run_dir": "/data/zhuxu/ConFormer-temp/logs/tky-paper-ablation-retry-2024-01/no-accident",
+      "evaluation_dir": "/data/zhuxu/ConFormer-temp/logs/tky-paper-ablation-parallel-2024-01-test/no-accident",
+      "checkpoint_sha256": "6e38df2617dfbf24767f88a5a6b34a8fe708a3e490ee461ecca5e40d5043913c",
+      "status": "evaluated",
+      "exit_code": 0,
+      "scores": {
+        "all": {
+          "valid_positions": 49575427,
+          "mae": 6.422340297139571,
+          "rmse": 10.200285448752956,
+          "mape_pct": 29.467013120494535,
+          "window_node_pairs": 8280599
+        },
+        "no_event": {
+          "valid_positions": 48530962,
+          "mae": 6.373113386577934,
+          "rmse": 10.119477775714849,
+          "mape_pct": 29.233854841862104,
+          "window_node_pairs": 8094560
+        },
+        "accident": {
+          "valid_positions": 1044465,
+          "mae": 8.70966378413433,
+          "rmse": 13.429104737112263,
+          "mape_pct": 40.300689270768146,
+          "window_node_pairs": 186039
+        },
+        "regulation": {
+          "valid_positions": 41795,
+          "mae": 9.082657435416946,
+          "rmse": 13.785047702167324,
+          "mape_pct": 36.49102228919464,
+          "window_node_pairs": 7174
+        }
+      },
+      "delta_vs_full03": {
+        "all": {
+          "mae": 0.007696407021895446,
+          "rmse": -6.05461300278165e-05,
+          "mape_pp": 0.20890813911179862
+        },
+        "no_event": {
+          "mae": 0.00639293989892753,
+          "rmse": -0.004108556909718786,
+          "mape_pp": 0.21027335684977544
+        },
+        "accident": {
+          "mae": 0.06826187682007934,
+          "rmse": 0.14245707373098604,
+          "mape_pp": 0.1454734331454901
+        },
+        "regulation": {
+          "mae": -0.040355718105885785,
+          "rmse": -0.029533553692481007,
+          "mape_pp": 0.23963165896763172
+        }
+      }
+    },
+    {
+      "variant": "no-regulation",
+      "run_dir": "/data/zhuxu/ConFormer-temp/logs/tky-paper-ablation-parallel-2024-01/no-regulation",
+      "evaluation_dir": "/data/zhuxu/ConFormer-temp/logs/tky-paper-ablation-parallel-2024-01-test/no-regulation",
+      "checkpoint_sha256": "ea536c28bedd8ddd0c313ba6ab5cfb38d335dbfbdb544aa8a6165701c8fbe6aa",
+      "status": "evaluated",
+      "exit_code": 0,
+      "scores": {
+        "all": {
+          "valid_positions": 49575427,
+          "mae": 6.420331057612482,
+          "rmse": 10.198969935909862,
+          "mape_pct": 29.426497148378722,
+          "window_node_pairs": 8280599
+        },
+        "no_event": {
+          "valid_positions": 48530962,
+          "mae": 6.372419802300573,
+          "rmse": 10.122666592024919,
+          "mape_pct": 29.19450363923915,
+          "window_node_pairs": 8094560
+        },
+        "accident": {
+          "valid_positions": 1044465,
+          "mae": 8.646522754714898,
+          "rmse": 13.269056931696127,
+          "mape_pct": 40.20605240039061,
+          "window_node_pairs": 186039
+        },
+        "regulation": {
+          "valid_positions": 41795,
+          "mae": 8.89713969861852,
+          "rmse": 13.621538767106339,
+          "mape_pct": 34.488264066779664,
+          "window_node_pairs": 7174
+        }
+      },
+      "delta_vs_full03": {
+        "all": {
+          "mae": 0.0056871674948064666,
+          "rmse": -0.0013760589731219852,
+          "mape_pp": 0.1683921669959858
+        },
+        "no_event": {
+          "mae": 0.00569935562156676,
+          "rmse": -0.0009197405996488328,
+          "mape_pp": 0.17092215422682244
+        },
+        "accident": {
+          "mae": 0.0051208474006472215,
+          "rmse": -0.01759073168515002,
+          "mape_pp": 0.05083656276795523
+        },
+        "regulation": {
+          "mae": -0.22587345490431154,
+          "rmse": -0.1930424887534663,
+          "mape_pp": -1.7631265634473436
+        }
+      }
+    },
+    {
+      "variant": "layernorm",
+      "run_dir": "/data/zhuxu/ConFormer-temp/logs/tky-paper-ablation-parallel-2024-01/layernorm",
+      "evaluation_dir": "/data/zhuxu/ConFormer-temp/logs/tky-paper-ablation-parallel-2024-01-test/layernorm",
+      "checkpoint_sha256": "1f7e1e54540bc77d66758b4da726848c62ac15ac383f3b94d755d2ea380474dd",
+      "status": "evaluated",
+      "exit_code": 0,
+      "scores": {
+        "all": {
+          "valid_positions": 49575427,
+          "mae": 6.420614937988582,
+          "rmse": 10.184847673923747,
+          "mape_pct": 29.60055890068715,
+          "window_node_pairs": 8280599
+        },
+        "no_event": {
+          "valid_positions": 48530962,
+          "mae": 6.371947628928432,
+          "rmse": 10.106241435486972,
+          "mape_pct": 29.35451551159604,
+          "window_node_pairs": 8094560
+        },
+        "accident": {
+          "valid_positions": 1044465,
+          "mae": 8.681936597058273,
+          "rmse": 13.335776150473222,
+          "mape_pct": 41.032940422647016,
+          "window_node_pairs": 186039
+        },
+        "regulation": {
+          "valid_positions": 41795,
+          "mae": 9.326969155419285,
+          "rmse": 13.954605757455376,
+          "mape_pct": 38.09972489084154,
+          "window_node_pairs": 7174
+        }
+      },
+      "delta_vs_full03": {
+        "all": {
+          "mae": 0.005971047870906965,
+          "rmse": -0.015498320959236978,
+          "mape_pp": 0.3424539193044147
+        },
+        "no_event": {
+          "mae": 0.0052271822494249776,
+          "rmse": -0.017344897137595794,
+          "mape_pp": 0.3309340265837122
+        },
+        "accident": {
+          "mae": 0.040534689744022856,
+          "rmse": 0.04912848709194506,
+          "mape_pp": 0.8777245850243602
+        },
+        "regulation": {
+          "mae": 0.20395600189645258,
+          "rmse": 0.14002450159557078,
+          "mape_pp": 1.8483342606145357
+        }
+      }
+    },
+    {
+      "variant": "mlp",
+      "run_dir": "/data/zhuxu/ConFormer-temp/logs/tky-paper-ablation-parallel-2024-01/mlp",
+      "evaluation_dir": "/data/zhuxu/ConFormer-temp/logs/tky-paper-ablation-parallel-2024-01-test/mlp",
+      "checkpoint_sha256": "88b56f429e72bd13c53f7fed0ccf2825c4ecb0f6ab5ceea143c2c3e63c2a3bf7",
+      "status": "evaluated",
+      "exit_code": 0,
+      "scores": {
+        "all": {
+          "valid_positions": 49575427,
+          "mae": 6.594284339595233,
+          "rmse": 10.500938957472071,
+          "mape_pct": 30.642199318021586,
+          "window_node_pairs": 8280599
+        },
+        "no_event": {
+          "valid_positions": 48530962,
+          "mae": 6.538491302589946,
+          "rmse": 10.409543002177848,
+          "mape_pct": 30.314498739696425,
+          "window_node_pairs": 8094560
+        },
+        "accident": {
+          "valid_positions": 1044465,
+          "mae": 9.186702236574742,
+          "rmse": 14.109229077694684,
+          "mape_pct": 45.86877398933843,
+          "window_node_pairs": 186039
+        },
+        "regulation": {
+          "valid_positions": 41795,
+          "mae": 9.592191193474296,
+          "rmse": 14.474584476883283,
+          "mape_pct": 40.332079256629385,
+          "window_node_pairs": 7174
+        }
+      },
+      "delta_vs_full03": {
+        "all": {
+          "mae": 0.17964044947755742,
+          "rmse": 0.3005929625890875,
+          "mape_pp": 1.3840943366388494
+        },
+        "no_event": {
+          "mae": 0.171770855910939,
+          "rmse": 0.2859566695532809,
+          "mape_pp": 1.2909172546840963
+        },
+        "accident": {
+          "mae": 0.5453003292604919,
+          "rmse": 0.8225814143134063,
+          "mape_pp": 5.713558151715773
+        },
+        "regulation": {
+          "mae": 0.4691780399514638,
+          "rmse": 0.6600032210234783,
+          "mape_pp": 4.080688626402377
+        }
+      }
+    },
+    {
+      "variant": "no-alpha",
+      "run_dir": "/data/zhuxu/ConFormer-temp/logs/tky-paper-ablation-parallel-2024-01/no-alpha",
+      "evaluation_dir": "/data/zhuxu/ConFormer-temp/logs/tky-paper-ablation-parallel-2024-01-test/no-alpha",
+      "checkpoint_sha256": "76c01cc44c124e39621ad06234017dc17f78d711d8fa4e8cff54098ce20fa3c9",
+      "status": "evaluated",
+      "exit_code": 0,
+      "scores": {
+        "all": {
+          "valid_positions": 49575427,
+          "mae": 6.41475851392575,
+          "rmse": 10.171052219594262,
+          "mape_pct": 29.442311869780884,
+          "window_node_pairs": 8280599
+        },
+        "no_event": {
+          "valid_positions": 48530962,
+          "mae": 6.365398785031771,
+          "rmse": 10.094248098209539,
+          "mape_pct": 29.18708644403372,
+          "window_node_pairs": 8094560
+        },
+        "accident": {
+          "valid_positions": 1044465,
+          "mae": 8.708253391479117,
+          "rmse": 13.257865443332271,
+          "mape_pct": 41.301335808705744,
+          "window_node_pairs": 186039
+        },
+        "regulation": {
+          "valid_positions": 41795,
+          "mae": 9.08904560729781,
+          "rmse": 13.648849032573189,
+          "mape_pct": 36.87866650354448,
+          "window_node_pairs": 7174
+        }
+      },
+      "delta_vs_full03": {
+        "all": {
+          "mae": 0.00011462380807447659,
+          "rmse": -0.029293775288721235,
+          "mape_pp": 0.18420688839814758
+        },
+        "no_event": {
+          "mae": -0.0013216616472355724,
+          "rmse": -0.029338234415028808,
+          "mape_pp": 0.16350495902139173
+        },
+        "accident": {
+          "mae": 0.06685148416486619,
+          "rmse": -0.028782220049006213,
+          "mape_pp": 1.1461199710830883
+        },
+        "regulation": {
+          "mae": -0.033967546225021295,
+          "rmse": -0.16573222328661608,
+          "mape_pp": 0.6272758733174726
+        }
+      }
+    },
+    {
+      "variant": "no-beta",
+      "run_dir": "/data/zhuxu/ConFormer-temp/logs/tky-paper-ablation-parallel-2024-01/no-beta",
+      "evaluation_dir": "/data/zhuxu/ConFormer-temp/logs/tky-paper-ablation-parallel-2024-01-test/no-beta",
+      "checkpoint_sha256": "4628187c0fcb5015b60a39bc641d6ac26bc180d9a777531a37761a6f43f4208b",
+      "status": "evaluated",
+      "exit_code": 0,
+      "scores": {
+        "all": {
+          "valid_positions": 49575427,
+          "mae": 6.4144604211173055,
+          "rmse": 10.191125426935537,
+          "mape_pct": 29.28679104195397,
+          "window_node_pairs": 8280599
+        },
+        "no_event": {
+          "valid_positions": 48530962,
+          "mae": 6.36592830217751,
+          "rmse": 10.113141831951122,
+          "mape_pct": 29.0551411599072,
+          "window_node_pairs": 8094560
+        },
+        "accident": {
+          "valid_positions": 1044465,
+          "mae": 8.669500484734694,
+          "rmse": 13.320343428390158,
+          "mape_pct": 40.050379695390745,
+          "window_node_pairs": 186039
+        },
+        "regulation": {
+          "valid_positions": 41795,
+          "mae": 9.110817347038932,
+          "rmse": 13.66578176134436,
+          "mape_pct": 36.60233356845968,
+          "window_node_pairs": 7174
+        }
+      },
+      "delta_vs_full03": {
+        "all": {
+          "mae": -0.00018346900036991798,
+          "rmse": -0.009220567947446412,
+          "mape_pp": 0.02868606057123202
+        },
+        "no_event": {
+          "mae": -0.0007921445014966721,
+          "rmse": -0.01044450067344549,
+          "mape_pp": 0.0315596748948721
+        },
+        "accident": {
+          "mae": 0.02809857742044386,
+          "rmse": 0.03369576500888094,
+          "mape_pp": -0.1048361422319104
+        },
+        "regulation": {
+          "mae": -0.012195806483900284,
+          "rmse": -0.14879949451544405,
+          "mape_pp": 0.3509429382326701
+        }
+      }
+    },
+    {
+      "variant": "no-gamma",
+      "run_dir": "/data/zhuxu/ConFormer-temp/logs/tky-paper-ablation-retry-2024-01/no-gamma",
+      "evaluation_dir": "/data/zhuxu/ConFormer-temp/logs/tky-paper-ablation-parallel-2024-01-test/no-gamma",
+      "checkpoint_sha256": "226ba00369cd0928bbfb25086f6d68cbd11a34ee5f5ab2f4e2c6ee2c3fdc167c",
+      "status": "evaluated",
+      "exit_code": 0,
+      "scores": {
+        "all": {
+          "valid_positions": 49575427,
+          "mae": 6.4234249193521,
+          "rmse": 10.193248155200681,
+          "mape_pct": 29.532840721389974,
+          "window_node_pairs": 8280599
+        },
+        "no_event": {
+          "valid_positions": 48530962,
+          "mae": 6.3744785191706335,
+          "rmse": 10.114950606490662,
+          "mape_pct": 29.285345173811166,
+          "window_node_pairs": 8094560
+        },
+        "accident": {
+          "valid_positions": 1044465,
+          "mae": 8.697714519523577,
+          "rmse": 13.33361608333583,
+          "mape_pct": 41.03269664257332,
+          "window_node_pairs": 186039
+        },
+        "regulation": {
+          "valid_positions": 41795,
+          "mae": 9.20472369651815,
+          "rmse": 13.836880370262113,
+          "mape_pct": 37.251318640079965,
+          "window_node_pairs": 7174
+        }
+      },
+      "delta_vs_full03": {
+        "all": {
+          "mae": 0.008781029234424587,
+          "rmse": -0.007097839682302265,
+          "mape_pp": 0.27473574000723744
+        },
+        "no_event": {
+          "mae": 0.007758072491626855,
+          "rmse": -0.008635726133904953,
+          "mape_pp": 0.2617636887988368
+        },
+        "accident": {
+          "mae": 0.05631261220932693,
+          "rmse": 0.04696841995455259,
+          "mape_pp": 0.8774808049506646
+        },
+        "regulation": {
+          "mae": 0.08171054299531733,
+          "rmse": 0.022299114402308362,
+          "mape_pp": 0.9999280098529582
+        }
+      }
+    },
+    {
+      "variant": "no-time",
+      "run_dir": "/data/zhuxu/ConFormer-temp/logs/tky-paper-ablation-parallel-2024-01/no-time",
+      "evaluation_dir": "/data/zhuxu/ConFormer-temp/logs/tky-paper-ablation-parallel-2024-01-test/no-time",
+      "checkpoint_sha256": "a5848e373734fb76674b320ca4f6ac23e526cc485901333ac776e0add03ef8a5",
+      "status": "evaluated",
+      "exit_code": 0,
+      "scores": {
+        "all": {
+          "valid_positions": 49575427,
+          "mae": 6.458702421107589,
+          "rmse": 10.247420950722713,
+          "mape_pct": 29.498276538608664,
+          "window_node_pairs": 8280599
+        },
+        "no_event": {
+          "valid_positions": 48530962,
+          "mae": 6.410345655089965,
+          "rmse": 10.167834029670056,
+          "mape_pct": 29.258806755606436,
+          "window_node_pairs": 8094560
+        },
+        "accident": {
+          "valid_positions": 1044465,
+          "mae": 8.705594728694875,
+          "rmse": 13.435222933374265,
+          "mape_pct": 40.62521610961538,
+          "window_node_pairs": 186039
+        },
+        "regulation": {
+          "valid_positions": 41795,
+          "mae": 9.061336774032558,
+          "rmse": 13.720306816448925,
+          "mape_pct": 36.18078544296866,
+          "window_node_pairs": 7174
+        }
+      },
+      "delta_vs_full03": {
+        "all": {
+          "mae": 0.04405853098991397,
+          "rmse": 0.04707495583972943,
+          "mape_pp": 0.24017155722592776
+        },
+        "no_event": {
+          "mae": 0.043625208410958294,
+          "rmse": 0.044247697045488366,
+          "mape_pp": 0.23522527059410692
+        },
+        "accident": {
+          "mae": 0.06419282138062421,
+          "rmse": 0.1485752699929872,
+          "mape_pp": 0.4700002719927241
+        },
+        "regulation": {
+          "mae": -0.06167637949027416,
+          "rmse": -0.09427443941087965,
+          "mape_pp": -0.07060518725834442
+        }
+      }
+    },
+    {
+      "variant": "no-space",
+      "run_dir": "/data/zhuxu/ConFormer-temp/logs/tky-paper-ablation-retry-2024-01/no-space",
+      "evaluation_dir": "/data/zhuxu/ConFormer-temp/logs/tky-paper-ablation-parallel-2024-01-test/no-space",
+      "checkpoint_sha256": "608df86e7fcbfa06f58266371e7bff9d0ddef760704a49f7afb24569839cbddd",
+      "status": "evaluated",
+      "exit_code": 0,
+      "scores": {
+        "all": {
+          "valid_positions": 49575427,
+          "mae": 6.53038248565748,
+          "rmse": 10.433823188622835,
+          "mape_pct": 30.307489364241068,
+          "window_node_pairs": 8280599
+        },
+        "no_event": {
+          "valid_positions": 48530962,
+          "mae": 6.474993321319342,
+          "rmse": 10.342782596424211,
+          "mape_pct": 29.99771560789049,
+          "window_node_pairs": 8094560
+        },
+        "accident": {
+          "valid_positions": 1044465,
+          "mae": 9.104034479459031,
+          "rmse": 14.02689197828006,
+          "mape_pct": 44.70109604138639,
+          "window_node_pairs": 186039
+        },
+        "regulation": {
+          "valid_positions": 41795,
+          "mae": 9.43750057620628,
+          "rmse": 14.214029093156926,
+          "mape_pct": 39.32710930099459,
+          "window_node_pairs": 7174
+        }
+      },
+      "delta_vs_full03": {
+        "all": {
+          "mae": 0.11573859553980448,
+          "rmse": 0.23347719373985143,
+          "mape_pp": 1.0493843828583316
+        },
+        "no_event": {
+          "mae": 0.10827287464033564,
+          "rmse": 0.21919626379964363,
+          "mape_pp": 0.9741341228781621
+        },
+        "accident": {
+          "mae": 0.4626325721447806,
+          "rmse": 0.7402443148987832,
+          "mape_pp": 4.545880203763737
+        },
+        "regulation": {
+          "mae": 0.3144874226834471,
+          "rmse": 0.39944783729712086,
+          "mape_pp": 3.0757186707675856
+        }
+      }
+    }
+  ],
+  "evaluation_protocol": {
+    "forecast_steps": 6,
+    "minutes_per_step": 10,
+    "valid_target": "target != 0",
+    "event_grouping": "Any nonzero original event flag within the six historical steps at each node",
+    "no_event": "Neither event in history",
+    "accident_and_regulation_can_overlap": true,
+    "metrics": [
+      "mae",
+      "rmse",
+      "mape_pct"
+    ],
+    "delta": "variant minus full-03; MAPE delta in percentage points"
+  },
+  "evidence": {
+    "full_model_reports": "Locally available copies of formal server JSON reports; checkpoint SHA-256 checked",
+    "ablation_results": "Complete evaluation console supplied by the user on 2026-12-08",
+    "completed_evaluations": 9,
+    "common_positions_passed": 9,
+    "raw_ablation_predictions_and_training_reports_independently_downloaded": false
+  },
+  "limitations": [
+    "Single seed 2024; independent runs are not strictly batch-paired.",
+    "The local 16-wide, one-block architecture is a documented reconstruction, not the authors exact experiment configuration.",
+    "MAPE remains above the paper values; Table 4 reports only scenario MAE.",
+    "Local no_event filtering is not proven identical to paper Normal.",
+    "Regulation-group reversals remain observations, not established mechanisms.",
+    "Weights, original datasets, raw predictions and full run logs are retained outside Git."
+  ]
+}

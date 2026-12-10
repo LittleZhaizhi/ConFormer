@@ -12,8 +12,10 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from lib.utils import MaskedMAELoss, print_log, seed_everything
+from model.checkpoint import save_weights
 from model.tokyo import (
-    DATA_DIR, SEED, build_model, device_for, load_config, load_tokyo, make_optimizer,
+    CONFIG, DATA_DIR, SEED, build_model, check_training_reference, device_for, load_config,
+    load_tokyo, make_optimizer,
     record_protocol, write_json,
 )
 
@@ -54,7 +56,7 @@ def train(model, train_loader, val_loader, scaler, config, device, checkpoint, l
         print_log(datetime.datetime.now(), f"Epoch {epoch}  Train Loss = {train_loss:.5f}"
                   f" Val Loss = {val_loss:.5f}", log=log)
         if best is None or val_loss < best["validation_loss"]:
-            torch.save(model.state_dict(), checkpoint)
+            save_weights(model, checkpoint)
             best = {"epoch": epoch, "train_loss": train_loss, "validation_loss": val_loss}
             wait = 0
         else:
@@ -71,6 +73,8 @@ def train(model, train_loader, val_loader, scaler, config, device, checkpoint, l
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--device", default="cuda:0")
+    parser.add_argument("--config", type=Path, default=CONFIG)
+    parser.add_argument("--reference-protocol", type=Path)
     parser.add_argument("--data-dir", type=Path, default=DATA_DIR)
     parser.add_argument("--output-dir", type=Path, required=True, help="New training run directory")
     args = parser.parse_args()
@@ -79,16 +83,23 @@ def main():
     except (ValueError, RuntimeError) as error:
         parser.error(str(error))
 
-    config = load_config()
+    config = load_config(args.config)
+    architecture = config.get("architecture", "dual-axis")
     seed_everything(SEED)
     out = args.output_dir.resolve()
     out.mkdir(parents=True, exist_ok=False)
     with (out / "run.log").open("w", encoding="utf-8") as log:
-        print_log(f"Run: {out} | dual-axis | {device} | seed {SEED}", log=log)
+        print_log(f"Run: {out} | {architecture} | {device} | seed {SEED}", log=log)
         (train_loader, val_loader, _, scaler), _, data_files = load_tokyo(args.data_dir, config, log)
         model = build_model(args.data_dir, config, device)
-        record_protocol(out, "train", config, scaler, model, device, data_files, Path(__file__))
+        protocol = record_protocol(
+            out, "train", config, scaler, model, device, data_files, Path(__file__), args.config
+        )
+        if args.reference_protocol:
+            check_training_reference(protocol, args.reference_protocol)
+            print_log("PASS reference data fingerprints, scaler, and training settings", log=log)
         report = train(model, train_loader, val_loader, scaler, config, device, out / "best.pt", log)
+        report["variant"] = "full"
         write_json(out / "train_report.json", report)
 
 

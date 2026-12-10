@@ -1,53 +1,44 @@
-# Tokyo reproduction tools
+# 东京阶段零代码与结果归档
 
-Run these commands from the repository root. The standard model and its only
-training entry point live under `model/`.
+本目录保存正式评估入口和阶段零结果摘要。当前参照为 `tky-paper-rebuild-full-03`，528,278 参数、最佳第 284 轮；源码清理不改变其模型计算与已发表在本地记录中的指标。
 
-## Check attention axes and run a real batch
+## 文件职责
 
-```bash
-python reproduction/tokyo/verify.py axes --device cpu
-python reproduction/tokyo/verify.py smoke --device cuda:0 --data-dir data/TKY --output-dir logs/tky-smoke-01
-```
+- `../../model/train.py`：正式训练；默认配置 `../../model/ConFormer.yaml`。
+- `evaluate.py`：加载最佳权重，保留预测并计算三个时距及四范围三指标。
+- `stage0_results.json`：完整模型及九项消融的高精度实测摘要与来源边界。
 
-The first check uses synthetic inputs to verify the spatial and historical axes
-and direct graph conditioning of K/V. The second runs one training update with
-the released Tokyo data, reloads the saved weights, and compares the predictions
-on a validation batch.
+## 变体与入口
 
-## Evaluate the selected checkpoint
+本分支只保留完整模型，无 `--variant` 开关。需要九项消融时切换到 `research/reproduction/ablation`，训练与评估的脚本路径一致。
 
 ```bash
-python reproduction/tokyo/evaluate.py --device cuda:0 --data-dir data/TKY --checkpoint logs/tky-train-01/best.pt --output-dir logs/tky-test-01
+python model/train.py --device cuda:0 --data-dir data/TKY --output-dir logs/tky-full-01
+python reproduction/tokyo/evaluate.py --device cuda:0 --data-dir data/TKY --checkpoint logs/tky-full-01/best.pt --output-dir logs/tky-full-01-test
 ```
 
-Evaluation reports MAE, RMSE and MAPE for the full test set and the three
-local scenarios. It also compares 10, 30 and 60 minute forecasts against
-paper Table 2. `test_predictions.npz` includes window indices, original-scale
-truth and predictions, and shared masks.
+## 场景 MAE 汇总
 
-To check the refactor against the accepted `tky-dual-full-02` run, set
-`--checkpoint` to that run's `best.pt` and add
-`--reference-dir logs/tky-dual-full-02`. Use a new output directory and the same
-data and runtime as the reference. A pass confirms the same checkpoint hash,
-evaluation positions, predictions and metrics within numeric tolerance. See
-`reference_check.json` for the largest absolute prediction difference.
+以下为 full-03 与本轮九项实测值，均按六步合并；本地无事件组不自动等同论文 Normal。
 
-## Optional Linux launch and monitoring
+| 变体 | 无事件 | 事故 | 管制 |
+|---|---:|---:|---:|
+| full-03 | 6.36672 | 8.64140 | 9.12301 |
+| no-accident | 6.37311 | 8.70966 | 9.08266 |
+| no-regulation | 6.37242 | 8.64652 | 8.89714 |
+| layernorm | 6.37195 | 8.68194 | 9.32697 |
+| mlp | 6.53849 | 9.18670 | 9.59219 |
+| no-alpha | 6.36540 | 8.70825 | 9.08905 |
+| no-beta | 6.36593 | 8.66950 | 9.11082 |
+| no-gamma | 6.37448 | 8.69771 | 9.20472 |
+| no-time | 6.41035 | 8.70559 | 9.06134 |
+| no-space | 6.47499 | 9.10403 | 9.43750 |
 
-```bash
-python reproduction/tokyo/launch_tky_detached.py --job-dir logs/tky-train-01-launch -- --device cuda:0 --data-dir data/TKY --output-dir logs/tky-train-01
-python reproduction/tokyo/watch_tky_detached.py --job-dir logs/tky-train-01-launch
-```
+## 原始产物位置与边界
 
-The first command launches training in a separate Linux session. The second reads
-the saved task state and logs and can be started again after reconnecting. Use
-separate, new directories for the launcher and trainer. A completed run writes
-`train_report.json`; evaluating the checkpoint is a separate step.
+- 完整模型：服务器 `/data/zhuxu/ConFormer-temp/logs/tky-paper-rebuild-full-03/`。
+- 完整模型正式评估：同根目录的 `tky-paper-rebuild-full-03-test/`。
+- 九项原批次：`tky-paper-ablation-parallel-2024-01/`；事故输入、γ、空间三项取 `tky-paper-ablation-retry-2024-01/`。
+- 九项合并评估：`tky-paper-ablation-parallel-2024-01-test/`。完整指纹和每项来源见 `stage0_results.json`。
 
-## Historical source
-
-The first dual-axis training and evaluation entry point is saved in the local
-`archive/tky-dual-full-02` source snapshot. The earlier single-path reproduction
-is recorded at commit `f9112ca`. The data, checkpoints and individual prediction
-files are server artifacts.
+本次只归档代码与已有结果摘要，没有重新训练或重算正式东京指标，也未独立下载九项全部原始预测与训练报告。原实验目录不删除，阶段一分支不改动。切换本地分支前暂停 IDE 自动上传，确认目标目录后再手动部署，避免用分支切换覆盖服务器实验。

@@ -15,8 +15,8 @@ SEED = 2024
 SPLIT_COUNTS = {"train": 6557, "val": 2186, "test": 4493}
 
 
-def load_config():
-    return yaml.safe_load(CONFIG.read_text(encoding="utf-8"))["TKY"]
+def load_config(path=CONFIG):
+    return yaml.safe_load(path.read_text(encoding="utf-8"))["TKY"]
 
 
 def load_tokyo(data_dir, config, log):
@@ -50,8 +50,6 @@ def load_tokyo(data_dir, config, log):
 
 
 def build_model(data_dir, config, device):
-    from model.ConFormer import ConFormer
-
     model_args = config["model_args"]
     nodes = model_args["num_nodes"]
     adjacency = np.load(data_dir / "adj.npy", allow_pickle=False)
@@ -72,7 +70,21 @@ def build_model(data_dir, config, device):
     column_sums = support.sum(dim=0, keepdim=True)
     if not torch.isfinite(column_sums).all() or (column_sums <= 0).any():
         raise ValueError("Incoming normalization requires finite positive column sums")
-    return ConFormer(**model_args, supports=[support / column_sums]).to(device)
+    support = support / column_sums
+    if config.get("architecture") != "paper-rebuild":
+        raise ValueError("This archive supports only the accepted stage-zero backbone")
+    from model.tky_paper import PaperConFormer
+
+    model = PaperConFormer(**model_args, support=support)
+    expected_parameters = config.get("expected_trainable_parameters")
+    if expected_parameters is not None:
+        actual_parameters = sum(p.numel() for p in model.parameters() if p.requires_grad)
+        if actual_parameters != expected_parameters:
+            raise ValueError(
+                f"Candidate parameter budget mismatch: expected {expected_parameters:,}, "
+                f"constructed {actual_parameters:,}; check model_args before training"
+            )
+    return model.to(device)
 
 
 def make_optimizer(model, config):
@@ -95,14 +107,19 @@ def write_json(path, data):
                     encoding="utf-8")
 
 
-def record_protocol(out, mode, config, scaler, model, device, data_files, entry):
+def record_protocol(out, mode, config, scaler, model, device, data_files, entry, config_path=CONFIG):
+    architecture = config.get("architecture", "dual-axis")
     sources = [
-        CONFIG, ROOT / "model/ConFormer.py", ROOT / "model/tky_dual_axis.py",
+        config_path.resolve(), ROOT / "model/ConFormer.py", ROOT / "model/tky_dual_axis.py",
         ROOT / "model/tokyo.py", ROOT / "model/tokyo_link_idx.csv",
         ROOT / "lib/data_prepare.py", ROOT / "lib/utils.py", entry.resolve(),
     ]
-    write_json(out / "protocol.json", {
-        "architecture": "dual-axis",
+    if architecture == "paper-rebuild":
+        sources.extend([ROOT / "model/tky_paper.py", ROOT / "model/checkpoint.py"])
+
+    protocol = {
+        "architecture": architecture,
+        "variant": getattr(model, "variant", "full"),
         "mode": mode,
         "seed": SEED,
         "device": str(device),
@@ -112,9 +129,33 @@ def record_protocol(out, mode, config, scaler, model, device, data_files, entry)
         "config": config,
         "split_counts": SPLIT_COUNTS,
         "training_scaler": {"mean": float(scaler.mean), "std": float(scaler.std)},
-        "sources_sha256": {path.relative_to(ROOT).as_posix(): file_digest(path) for path in sources},
+        "sources_sha256": {
+            (path.relative_to(ROOT) if path.is_relative_to(ROOT) else path).as_posix(): file_digest(path)
+            for path in sources
+        },
         "data_sha256": {str(path): file_digest(path) for path in data_files},
-    })
+    }
+    write_json(out / "protocol.json", protocol)
+    return protocol
+
+
+def check_training_reference(protocol, reference_path):
+    """Require the same data, scaler and non-architecture settings as the formal run."""
+    reference = json.loads(reference_path.read_text(encoding="utf-8"))
+    for key in ("seed", "split_counts", "normalize_incoming"):
+        if protocol[key] != reference[key]:
+            raise ValueError(f"Reference protocol differs: {key}")
+    for key in ("mean", "std"):
+        if not np.isclose(protocol["training_scaler"][key], reference["training_scaler"][key],
+                          rtol=1e-7, atol=1e-7):
+            raise ValueError(f"Reference scaler differs: {key}")
+    reference_data = {Path(path).name: digest for path, digest in reference["data_sha256"].items()}
+    current_data = {Path(path).name: digest for path, digest in protocol["data_sha256"].items()}
+    if reference_data != current_data:
+        raise ValueError("Reference Tokyo data file fingerprints differ")
+    for key, value in reference["config"].items():
+        if key not in ("architecture", "model_args", "expected_trainable_parameters") and protocol["config"].get(key) != value:
+            raise ValueError(f"Reference training setting differs: {key}")
 
 
 def device_for(name):
